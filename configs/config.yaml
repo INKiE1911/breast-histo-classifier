@@ -1,0 +1,10 @@
+data_dir: data/BreaKHis_v1
+task: binary
+val_frac: 0.15
+test_frac: 0.15
+seed: 42
+backbone: resnet50
+pretrained: true
+batch_size: 32
+epochs: 20
+lr: 0.0003

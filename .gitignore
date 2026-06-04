@@ -1,0 +1,10 @@
+.venv/
+data/
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.onnx
+wandb/
+.ipynb_checkpoints/
+*.log
