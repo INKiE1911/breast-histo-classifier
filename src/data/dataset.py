@@ -110,34 +110,33 @@ def collect_images(data_dir: str, magnification: str = None) -> pd.DataFrame:
 
 def patient_level_split(df, val_frac=0.15, test_frac=0.15, seed=42):
     """
-    Split by PATIENT, not by image.
+    Split by PATIENT with STRATIFICATION — ensures each split has a similar
+    benign/malignant ratio, not just patient-level isolation.
 
-    Why: each patient has dozens of images. A naive random split would scatter
-    one patient's slides across train and test. The model then memorises that
-    patient's tissue appearance and "cheats" on the test set. Patient-level
-    splitting guarantees the test set contains patients the model has NEVER seen.
-
-    Uses sklearn's GroupShuffleSplit, which treats each unique patient_id as
-    an atomic group that cannot be broken across splits.
+    Uses StratifiedGroupKFold which respects both:
+      - groups (no patient leaks across splits)
+      - stratification (class balance preserved)
     """
-    # Step 1: carve off the test patients
-    gss_test = GroupShuffleSplit(
-        n_splits=1, test_size=test_frac, random_state=seed
-    )
+    from sklearn.model_selection import StratifiedGroupKFold
+
+    # We'll use K-fold to carve out test, then again for val
+    # K = round(1/test_frac) gives us roughly the right fraction
+    k_test = max(2, round(1 / test_frac))
+    sgkf_test = StratifiedGroupKFold(n_splits=k_test, shuffle=True, random_state=seed)
+
+    # Take the first fold's "test" portion as our test set
     train_val_idx, test_idx = next(
-        gss_test.split(df, groups=df["patient_id"])
+        sgkf_test.split(df, y=df["binary_label"], groups=df["patient_id"])
     )
     df_train_val = df.iloc[train_val_idx].reset_index(drop=True)
     df_test      = df.iloc[test_idx].reset_index(drop=True)
 
-    # Step 2: from the remaining patients, carve off validation
-    # We adjust the fraction because we're splitting from (1 - test_frac)
-    val_adjusted = val_frac / (1 - test_frac)
-    gss_val = GroupShuffleSplit(
-        n_splits=1, test_size=val_adjusted, random_state=seed
-    )
+    # Now split train_val into train and val, same strategy
+    k_val = max(2, round(1 / (val_frac / (1 - test_frac))))
+    sgkf_val = StratifiedGroupKFold(n_splits=k_val, shuffle=True, random_state=seed)
+
     train_idx, val_idx = next(
-        gss_val.split(df_train_val, groups=df_train_val["patient_id"])
+        sgkf_val.split(df_train_val, y=df_train_val["binary_label"], groups=df_train_val["patient_id"])
     )
     df_train = df_train_val.iloc[train_idx].reset_index(drop=True)
     df_val   = df_train_val.iloc[val_idx].reset_index(drop=True)
