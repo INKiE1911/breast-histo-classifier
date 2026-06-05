@@ -1,0 +1,12 @@
+.venv/
+data/
+wandb/
+__pycache__/
+*.pyc
+.git/
+notebooks/
+scripts/
+outputs/training_curves.png
+outputs/confusion_matrix.png
+outputs/roc_curve.png
+outputs/gradcam_grid.png

@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-multipart
+onnx
+onnxruntime
+albumentations
+opencv-python-headless
+numpy
+pillow
+torch
+torchvision
+grad-cam
